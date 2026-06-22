@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ley de Enfriamiento de Newton - Simulador de Lasaña</title>
+    <meta name="description"
+        content="Simulador interactivo y resolvedor matemático paso a paso de la Ley de Enfriamiento de Newton aplicada al enfriamiento de una lasaña.">
+    <!-- Google Fonts: Outfit e Inter para diseño premium tipo Figma/Apple -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- FontAwesome para iconos modernos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Estilos personalizados creados a mano -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Polyfill y MathJax para renderizado matemático impecable -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- Chart.js para visualización gráfica -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="background-decor-1"></div>
+    <div class="background-decor-2"></div>
+
+    <div class="app-container">
+        <!-- Encabezado Principal -->
+        <header class="app-header">
+            <div class="header-logo">
+                <i class="fa-solid fa-fire-burner logo-icon"></i>
+                <div class="logo-text">
+                    <h1>NewtonCooling</h1>
+                    <span>Simulador Matemático</span>
+                </div>
+            </div>
+            <div class="header-badge">
+                <i class="fa-solid fa-graduation-cap"></i> Ecuaciones Diferenciales
+            </div>
+        </header>
+
+        <!-- Contenedor del Contenido en Grid -->
+        <main class="main-grid">
+
+            <!-- PANEL IZQUIERDO: PARÁMETROS DE ENTRADA -->
+            <section class="panel-inputs glass-card">
+                <h2 class="panel-title"><i class="fa-solid fa-sliders"></i> Parámetros Físicos</h2>
+                <p class="panel-subtitle">Ajusta los valores para calibrar el enfriamiento de la lasaña.</p>
+
+                <form id="simulatorForm" class="control-form">
+                    <!-- Selector de Unidad -->
+                    <div class="form-group unit-selector-group">
+                        <label>Unidad de Temperatura</label>
+                        <div class="unit-toggle">
+                            <input type="radio" id="unitC" name="temp_unit" value="C" checked>
+                            <label for="unitC" class="toggle-btn btn-left">°C (Celsius)</label>
+                            <input type="radio" id="unitF" name="temp_unit" value="F">
+                            <label for="unitF" class="toggle-btn btn-right">°F (Fahrenheit)</label>
+                        </div>
+                    </div>
+
+                    <!-- T0: Temp Inicial -->
+                    <div class="form-group">
+                        <div class="label-val-container">
+                            <label for="t0_temp">
+                                <i class="fa-solid fa-temperature-arrow-up icon-accent"></i> Temp. Inicial ($T_0$)
+                            </label>
+                            <span class="value-display" id="t0_val_display">95 <span class="unit-label">°C</span></span>
+                        </div>
+                        <div class="slider-input-container">
+                            <input type="range" id="t0_temp" name="t0_temp" min="60" max="150" step="1" value="95"
+                                class="custom-slider">
+                            <input type="number" id="t0_temp_num" class="custom-number-input" min="60" max="150"
+                                step="0.5" value="95">
+                        </div>
+                        <small class="help-text">Temperatura de la lasaña recién salida del horno.</small>
+                    </div>
+
+                    <!-- Tm: Temp Ambiente -->
+                    <div class="form-group">
+                        <div class="label-val-container">
+                            <label for="ta_temp">
+                                <i class="fa-solid fa-house-laptop icon-accent"></i> Temp. Ambiente ($T_m$)
+                            </label>
+                            <span class="value-display" id="ta_val_display">21 <span class="unit-label">°C</span></span>
+                        </div>
+                        <div class="slider-input-container">
+                            <input type="range" id="ta_temp" name="ta_temp" min="5" max="45" step="1" value="21"
+                                class="custom-slider">
+                            <input type="number" id="ta_temp_num" class="custom-number-input" min="5" max="45"
+                                step="0.5" value="21">
+                        </div>
+                        <small class="help-text">Temperatura de la cocina o ambiente de enfriamiento.</small>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Punto de Calibración Conocido (t1, T1) -->
+                    <h3 class="subsection-title"><i class="fa-solid fa-stopwatch-20"></i> Punto de Calibración</h3>
+                    <p class="subsection-subtitle">Medición experimental para calcular la constante $k$.</p>
+
+                    <!-- t1: Tiempo Conocido -->
+                    <div class="form-group">
+                        <div class="label-val-container">
+                            <label for="t1_time">
+                                <i class="fa-solid fa-clock icon-accent"></i> Tiempo de Medida ($t_1$)
+                            </label>
+                            <span class="value-display" id="t1_val_display">10 <span
+                                    class="time-unit-label">min</span></span>
+                        </div>
+                        <div class="slider-input-container">
+                            <input type="range" id="t1_time" name="t1_time" min="1" max="60" step="1" value="10"
+                                class="custom-slider">
+                            <input type="number" id="t1_time_num" class="custom-number-input" min="1" max="60"
+                                step="0.5" value="10">
+                        </div>
+                        <small class="help-text">Minuto en el que se toma la temperatura intermedia.</small>
+                    </div>
+
+                    <!-- T1: Temp Conocida -->
+                    <div class="form-group">
+                        <div class="label-val-container">
+                            <label for="t1_temp">
+                                <i class="fa-solid fa-temperature-half icon-accent"></i> Temp. Medida ($T_1$)
+                            </label>
+                            <span class="value-display" id="t1_val_display">70 <span class="unit-label">°C</span></span>
+                        </div>
+                        <div class="slider-input-container">
+                            <input type="range" id="t1_temp" name="t1_temp" min="10" max="140" step="1" value="70"
+                                class="custom-slider">
+                            <input type="number" id="t1_temp_num" class="custom-number-input" min="10" max="140"
+                                step="0.5" value="70">
+                        </div>
+                        <small class="help-text">Temperatura del alimento en el tiempo $t_1$. Debe ser menor que $T_0$ y
+                            mayor que $T_m$.</small>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Tf: Temp Objetivo -->
+                    <div class="form-group">
+                        <div class="label-val-container">
+                            <label for="tf_temp">
+                                <i class="fa-solid fa-circle-check icon-accent"></i> Temp. Objetivo ($T_f$)
+                            </label>
+                            <span class="value-display" id="tf_val_display">50 <span class="unit-label">°C</span></span>
+                        </div>
+                        <div class="slider-input-container">
+                            <input type="range" id="tf_temp" name="tf_temp" min="15" max="80" step="1" value="50"
+                                class="custom-slider">
+                            <input type="number" id="tf_temp_num" class="custom-number-input" min="15" max="80"
+                                step="0.5" value="50">
+                        </div>
+                        <small class="help-text">Temperatura ideal para consumir la lasaña de forma segura.</small>
+                    </div>
+
+                    <button type="submit" class="btn-primary" id="btnSimulate">
+                        <i class="fa-solid fa-rotate-right"></i> Calcular y Simular
+                    </button>
+                </form>
+
+                <!-- Área de Mensajes de Error -->
+                <div id="errorContainer" class="error-container hidden">
+                    <i class="fa-solid fa-circle-exclamation error-icon"></i>
+                    <span id="errorMessage" class="error-message"></span>
+                </div>
+            </section>
+
+            <!-- PANEL DERECHO: TABS (SIMULACIÓN, MATEMÁTICAS, QUIZ) -->
+            <section class="panel-results">
+                <!-- Navegación de Pestañas -->
+                <nav class="tabs-nav glass-card">
+                    <button class="tab-btn active" data-tab="tab-simulation">
+                        <i class="fa-solid fa-chart-line"></i> Simulación e Inspección
+                    </button>
+                    <button class="tab-btn" data-tab="tab-math">
+                        <i class="fa-solid fa-square-root-variable"></i> Explicación Matemática
+                    </button>
+                    <button class="tab-btn" data-tab="tab-quiz">
+                        <i class="fa-solid fa-clipboard-question"></i> Desafío
+                    </button>
+                </nav>
+
+                <!-- CONTENIDO DE PESTAÑAS -->
+                <div class="tab-content-container">
+
+                    <!-- TAB 1: SIMULACIÓN E INSPECCIÓN -->
+                    <div id="tab-simulation" class="tab-pane active">
+                        <!-- Fila de Tarjetas de Métricas -->
+                        <div class="metrics-grid">
+                            <div class="metric-card glass-card">
+                                <div class="metric-icon"><i class="fa-solid fa-calculator text-lilac"></i></div>
+                                <div class="metric-info">
+                                    <span class="metric-title">Constante de Enfriamiento ($k$)</span>
+                                    <span class="metric-value" id="valK">0.02241</span>
+                                    <span class="metric-unit">min<sup>-1</sup></span>
+                                </div>
+                            </div>
+                            <div class="metric-card glass-card">
+                                <div class="metric-icon"><i class="fa-solid fa-bell-concierge text-denim"></i></div>
+                                <div class="metric-info">
+                                    <span class="metric-title">Tiempo para Comer ($t_f$)</span>
+                                    <span class="metric-value" id="valTf">37.84</span>
+                                    <span class="metric-unit">minutos</span>
+                                </div>
+                            </div>
+                            <div class="metric-card glass-card">
+                                <div class="metric-icon"><i class="fa-solid fa-chart-area text-sky"></i></div>
+                                <div class="metric-info">
+                                    <span class="metric-title">Tasa de Pérdida Calorífica ($dT/dt$)</span>
+                                    <span class="metric-value" id="valDtdt">-1.68</span>
+                                    <span class="metric-unit" id="unitDtdt">°C/min</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel de Dashboard Principal: Gráfico + Visualización Lasagna -->
+                        <div class="dashboard-grid">
+                            <!-- Columna Gráfico -->
+                            <div class="chart-container-card glass-card">
+                                <h3 class="card-title"><i class="fa-solid fa-wave-square"></i> Curva de Enfriamiento en
+                                    el Tiempo</h3>
+                                <div class="chart-wrapper">
+                                    <canvas id="coolingChart"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Columna Visualización Física Lasaña -->
+                            <div class="physics-container-card glass-card">
+                                <h3 class="card-title"><i class="fa-solid fa-bowl-food"></i> Estado de la Lasaña</h3>
+                                <div class="lasagna-status-badge" id="lasagnaStateBadge">Cargando...</div>
+
+                                <div class="lasagna-viewer">
+                                    <!-- Contenedor de Vapor Animado -->
+                                    <div class="steam-container" id="steamContainer">
+                                        <!-- Las partículas de vapor se insertan dinámicamente con JS -->
+                                    </div>
+                                    <!-- Modelo visual de lasaña (bandeja + capas) -->
+                                    <div class="lasagna-dish" id="lasagnaDish">
+                                        <div class="lasagna-layer cheese"></div>
+                                        <div class="lasagna-layer meat"></div>
+                                        <div class="lasagna-layer pasta"></div>
+                                        <div class="lasagna-plate"></div>
+                                    </div>
+                                </div>
+
+                                <div class="lasagna-stats">
+                                    <div class="stat-row">
+                                        <span>Temperatura actual:</span>
+                                        <strong id="lasagnaCurrentTemp">95.0 °C</strong>
+                                    </div>
+                                    <div class="stat-row">
+                                        <span>Diferencia térmica ($T - T_m$):</span>
+                                        <strong id="lasagnaTempDiff">74.0 °C</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Línea de Tiempo de Inspección Coaxial -->
+                        <div class="timeline-card glass-card">
+                            <div class="timeline-header">
+                                <h3 class="card-title"><i class="fa-solid fa-magnifying-glass-chart"></i> Inspector de
+                                    la Línea de Tiempo</h3>
+                                <div class="timeline-indicator">
+                                    Tiempo: <strong id="inspectTimeVal">0.0</strong> min |
+                                    Temp: <strong id="inspectTempVal">95.0</strong> <strong
+                                        class="curr-unit-label">°C</strong>
+                                </div>
+                            </div>
+                            <div class="timeline-slider-wrapper">
+                                <span class="time-label">0 min</span>
+                                <input type="range" id="inspectTimeline" min="0" max="60" step="0.1" value="0"
+                                    class="custom-slider timeline-slider">
+                                <span class="time-label" id="maxTimeLabel">60 min</span>
+                            </div>
+                            <p class="timeline-help-text">Desliza la barra para inspeccionar la temperatura exacta de la
+                                lasaña y su apariencia física en cualquier instante del tiempo.</p>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: EXPLICACIÓN MATEMÁTICA Y DERIVACIÓN -->
+                    <div id="tab-math" class="tab-pane">
+                        <div class="math-card glass-card">
+                            <h2 class="card-title"><i class="fa-solid fa-graduation-cap"></i> Explicación Educativa del
+                                Modelo</h2>
+                            <p class="math-intro">
+                                La **Ley de Enfriamiento de Newton** establece que la velocidad de cambio de la
+                                temperatura de un cuerpo es directamente proporcional a la diferencia entre su propia
+                                temperatura ($T$) y la temperatura del medio ambiente que lo rodea ($T_m$).
+                            </p>
+
+                            <div class="math-section">
+                                <h3>1. Formulación de la Ecuación Diferencial</h3>
+                                <p>
+                                    Matemáticamente, este comportamiento se modela a través de una ecuación diferencial
+                                    ordinaria (EDO) lineal de primer orden de variables separables:
+                                </p>
+                                <div class="math-box">
+                                    $$\frac{dT}{dt} = -k(T - T_m)$$
+                                </div>
+                                <p>Donde:</p>
+                                <ul>
+                                    <li>$T$ es la temperatura del cuerpo en el tiempo $t$.</li>
+                                    <li>$T_m$ es la temperatura del medio ambiente que rodea al cuerpo.</li>
+                                    <li>$k$ es la constante de proporcionalidad térmica (o constante de enfriamiento),
+                                        que depende del material, volumen, forma y propiedades térmicas de la lasaña.
+                                    </li>
+                                    <li>El signo negativo $-$ indica que el cuerpo se está enfriando (la temperatura
+                                        disminuye a lo largo del tiempo si $T > T_m$).</li>
+                                </ul>
+                            </div>
+
+                            <div class="math-section">
+                                <h3>2. Solución Analítica mediante Separación de Variables</h3>
+                                <p>Para resolver la EDO, separamos las variables e integramos en ambos lados:</p>
+                                <div class="math-steps">
+                                    <p>a) Separando variables:</p>
+                                    $$\frac{1}{T - T_m} dT = -k dt$$
+                                    <p>b) Integrando ambos lados:</p>
+                                    $$\int \frac{1}{T - T_m} dT = \int -k dt \implies \ln|T - T_m| = -kt + C_1$$
+                                    <p>c) Aplicando exponencial para despejar la temperatura:</p>
+                                    $$|T - T_m| = e^{-kt + C_1} = e^{C_1}e^{-kt}$$
+                                    $$T(t) - T_m = C e^{-kt} \quad \text{donde } C = \pm e^{C_1}$$
+                                    <div class="highlight-box">
+                                        $$T(t) = T_m + C e^{-kt}$$
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="math-section">
+                                <h3>3. Determinación de la Constante $C$ (Condición Inicial)</h3>
+                                <p>Si conocemos la temperatura inicial de la lasaña en el momento $t = 0$, denotada como
+                                    $T(0) = T_0$:</p>
+                                <div class="math-box">
+                                    $$T_0 = T_m + C e^{-k(0)} \implies T_0 = T_m + C \implies C = T_0 - T_m$$
+                                </div>
+                                <p>Sustituyendo $C$ en la solución general, obtenemos la **solución particular** del
+                                    modelo:</p>
+                                <div class="math-box important-math">
+                                    $$T(t) = T_m + (T_0 - T_m) e^{-kt}$$
+                                </div>
+                            </div>
+
+                            <div class="divider"></div>
+
+                            <!-- RESOLVEDOR DINÁMICO INTERACTIVO -->
+                            <div class="dynamic-solver-section">
+                                <h3 class="solver-title"><i class="fa-solid fa-gears text-lilac"></i> Resolvedor
+                                    Analítico con tus Parámetros</h3>
+                                <p>A continuación se presenta la sustitución y resolución paso a paso basada en los
+                                    parámetros que acabas de configurar en el simulador:</p>
+
+                                <div class="solver-steps">
+                                    <div class="solver-step">
+                                        <span class="step-num">Paso A</span>
+                                        <div class="step-desc">
+                                            <strong>Sustitución de condiciones conocidas:</strong>
+                                            <p>Con temperatura inicial $T_0 = <span id="eqT0">95.0</span>$ y ambiente
+                                                $T_m = <span id="eqTm">21.0</span>$, la constante $C$ es:</p>
+                                            <div class="latex-eq">
+                                                $$C = T_0 - T_m = <span id="eqT0_sub">95.0</span> - <span
+                                                    id="eqTm_sub">21.0</span> = \mathbf{<span id="eqCVal">74.0</span>}$$
+                                            </div>
+                                            <p>Esto define nuestra ecuación particular temporal como:</p>
+                                            <div class="latex-eq" id="eqParticularFormula">
+                                                $$T(t) = 21.0 + 74.0 e^{-kt}$$
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="solver-step">
+                                        <span class="step-num">Paso B</span>
+                                        <div class="step-desc">
+                                            <strong>Cálculo de la constante de enfriamiento ($k$):</strong>
+                                            <p>Utilizando la medición conocida: a los $t_1 = <span
+                                                    id="eqT1Time">10.0</span>$ minutos, la lasaña está a $T_1 = <span
+                                                    id="eqT1Temp">70.0</span>$:</p>
+                                            <div class="latex-eq">
+                                                $$<span id="eqT1Temp_sub">70.0</span> = <span id="eqTm_sub2">21.0</span>
+                                                + <span id="eqCVal2">74.0</span> e^{-k(<span
+                                                    id="eqT1Time_sub">10.0</span>)}$$
+                                            </div>
+                                            <p>Despejando el exponente e integrando mediante logaritmo natural:</p>
+                                            <div class="latex-eq" id="eqKCalculation">
+                                                $$k = -\frac{1}{10.0} \ln\left(\frac{70.0 - 21.0}{74.0}\right) \approx
+                                                \mathbf{0.02241} \text{ min}^{-1}$$
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="solver-step">
+                                        <span class="step-num">Paso C</span>
+                                        <div class="step-desc">
+                                            <strong>Ecuación final del enfriamiento:</strong>
+                                            <p>La ecuación matemática final que predice la temperatura de tu lasaña en
+                                                cualquier instante es:</p>
+                                            <div class="latex-eq important-math" id="eqFinalFormula">
+                                                $$T(t) = 21.0 + 74.0 e^{-0.02241 t}$$
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="solver-step">
+                                        <span class="step-num">Paso D</span>
+                                        <div class="step-desc">
+                                            <strong>Cálculo del tiempo óptimo de consumo ($t_f$):</strong>
+                                            <p>Deseamos saber cuándo llegará la lasaña a la temperatura de consumo
+                                                seguro de $T_f = <span id="eqTfTemp">50.0</span>$:</p>
+                                            <div class="latex-eq">
+                                                $$<span id="eqTfTemp_sub">50.0</span> = <span id="eqTm_sub3">21.0</span>
+                                                + <span id="eqCVal3">74.0</span> e^{-<span id="eqKVal">0.02241</span>
+                                                t_f}$$
+                                            </div>
+                                            <p>Despejando $t_f$ algebraicamente:</p>
+                                            <div class="latex-eq" id="eqTimeCalculation">
+                                                $$t_f = -\frac{1}{0.02241} \ln\left(\frac{50.0 - 21.0}{74.0}\right)
+                                                \approx \mathbf{37.84} \text{ minutos}$$
+                                            </div>
+                                            <p class="final-result-comment">
+                                                <i class="fa-solid fa-pizza-slice"></i> <strong>Conclusión:</strong>
+                                                Para comer la lasaña a la temperatura deseada, debes dejarla reposar
+                                                durante aproximadamente **<span id="eqFinalTime">37.84</span> minutos**
+                                                después de sacarla del horno.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: QUIZ / DESAFÍO UNIVERSITARIO -->
+                    <div id="tab-quiz" class="tab-pane">
+                        <div class="quiz-card glass-card">
+                            <h2 class="card-title"><i class="fa-solid fa-circle-question"></i> Desafío Conceptual de
+                                Ecuaciones Diferenciales</h2>
+                            <p class="quiz-intro">Demuestra tu comprensión conceptual sobre la Ley de Enfriamiento de
+                                Newton aplicada al enfriamiento de alimentos respondiendo este breve cuestionario.</p>
+
+                            <div class="quiz-container">
+                                <!-- Pregunta 1 -->
+                                <div class="quiz-question-box" data-question="1">
+                                    <h4 class="question-title">1. ¿Qué representa físicamente la constante de
+                                        enfriamiento $k$ en nuestro modelo?</h4>
+                                    <div class="quiz-options">
+                                        <button class="option-btn" data-correct="false">
+                                            <span class="option-letter">A</span> La temperatura final de equilibrio
+                                            térmico de la lasaña.
+                                        </button>
+                                        <button class="option-btn" data-correct="true">
+                                            <span class="option-letter">B</span> La tasa o velocidad a la que la lasaña
+                                            transfiere calor al ambiente debido a sus propiedades térmicas.
+                                        </button>
+                                        <button class="option-btn" data-correct="false">
+                                            <span class="option-letter">C</span> La energía térmica total inicial que
+                                            posee la lasaña al salir del horno.
+                                        </button>
+                                    </div>
+                                    <div class="quiz-feedback hidden">
+                                        <div class="feedback-badge"></div>
+                                        <p class="feedback-text"></p>
+                                    </div>
+                                </div>
+
+                                <!-- Pregunta 2 -->
+                                <div class="quiz-question-box" data-question="2">
+                                    <h4 class="question-title">2. Si aumentamos la temperatura ambiente de la cocina
+                                        ($T_m$), pero mantenemos $T_0$, $T_1$ y $T_f$ constantes, ¿cómo cambia la
+                                        velocidad de enfriamiento inicial?</h4>
+                                    <div class="quiz-options">
+                                        <button class="option-btn" data-correct="true">
+                                            <span class="option-letter">A</span> Disminuye, porque la diferencia inicial
+                                            de temperaturas ($T_0 - T_m$) es menor, reduciendo el flujo de calor.
+                                        </button>
+                                        <button class="option-btn" data-correct="false">
+                                            <span class="option-letter">B</span> Aumenta, ya que la temperatura ambiente
+                                            calienta más rápido los bordes acelerando el proceso.
+                                        </button>
+                                        <button class="option-btn" data-correct="false">
+                                            <span class="option-letter">C</span> Permanece igual, ya que el calor
+                                            intrínseco de la lasaña no depende del aire exterior.
+                                        </button>
+                                    </div>
+                                    <div class="quiz-feedback hidden">
+                                        <div class="feedback-badge"></div>
+                                        <p class="feedback-text"></p>
+                                    </div>
+                                </div>
+
+                                <!-- Pregunta 3 -->
+                                <div class="quiz-question-box" data-question="3">
+                                    <h4 class="question-title">3. Matemáticamente, ¿qué ocurre teóricamente con la
+                                        temperatura de la lasaña a medida que el tiempo tiende a infinito ($t \to
+                                        \infty$)?</h4>
+                                    <div class="quiz-options">
+                                        <button class="option-btn" data-correct="false">
+                                            <span class="option-letter">A</span> La temperatura desciende
+                                            indefinidamente hasta llegar al cero absoluto ($0\text{ K}$).
+                                        </button>
+                                        <button class="option-btn" data-correct="false">
+                                            <span class="option-letter">B</span> Se vuelve una constante indeterminada
+                                            debido al decaimiento exponencial nulo.
+                                        </button>
+                                        <button class="option-btn" data-correct="true">
+                                            <span class="option-letter">C</span> La temperatura de la lasaña se aproxima
+                                            asintóticamente a la temperatura ambiente ($T_m$).
+                                        </button>
+                                    </div>
+                                    <div class="quiz-feedback hidden">
+                                        <div class="feedback-badge"></div>
+                                        <p class="feedback-text"></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Dashboard de Puntuación del Estudiante -->
+                            <div class="quiz-score-board hidden" id="quizScoreBoard">
+                                <h3><i class="fa-solid fa-award"></i> Resultados del Desafío</h3>
+                                <p>Has respondido correctamente <strong id="scoreCorrectCount">0</strong> de
+                                    <strong>3</strong> preguntas.</p>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar-fill" id="scoreBarFill" style="width: 0%;"></div>
+                                </div>
+                                <button class="btn-primary" id="btnResetQuiz" style="margin-top: 15px;">
+                                    <i class="fa-solid fa-redo"></i> Intentar de nuevo
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 NewtonCooling Project | Desarrollado para uso educativo de Ecuaciones Diferenciales y
+                Modelado Térmico.</p>
+        </footer>
+    </div>
+
+    <!-- Script de interacción y control del simulador -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
